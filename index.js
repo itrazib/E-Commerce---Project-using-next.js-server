@@ -1,16 +1,12 @@
 const express = require('express')
 const app = express()
 require('dotenv').config()
-const { MongoClient, ServerApiVersion } = require('mongodb');
+const { MongoClient, ServerApiVersion, ObjectId } = require('mongodb');
 const cors = require('cors')
 const port = 5000
 
 app.use(cors())
 app.use(express.json())
-
-// pY1Fb1PcmDq8WiRE
-
-
 
 const uri = `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASS}@cluster0.o1q86jz.mongodb.net/?appName=Cluster0`;
 
@@ -28,10 +24,39 @@ async function run() {
     const db = client.db("E-commerce")
     const productCollection = db.collection('Products')
 
+     app.get('/products/:id', async(req, res) => {
+      const id = req.params.id;
+      const query = { _id: new ObjectId(id) };
+      const result = await productCollection.findOne(query);
+      res.send(result);
+    })
+
     app.get('/products', async(req, res)=> {
         const result = await productCollection.find().sort({rating: -1}).project({title: 1, category:1, rating:1, image:1, price: 1}).limit(6).toArray()
         res.send(result)
     })
+
+    app.get("/search", async(req, res) => {
+      const searchText = req.query.search;
+      const result = await productCollection.find({
+        title: {$regex : searchText, $options: "i"}
+      }).toArray()
+      res.send(result)
+
+    })
+
+    app.get('/all-products', async(req, res) => {
+      const result = await productCollection.find().toArray();
+      res.send(result)
+    })
+
+    app.post('/products', async(req, res) => {
+      const data = req.body;
+      const result = await productCollection.insertOne(data)
+      res.send(result)
+    })
+
+   
    
     await client.db("admin").command({ ping: 1 });
     console.log("Pinged your deployment. You successfully connected to MongoDB!");
